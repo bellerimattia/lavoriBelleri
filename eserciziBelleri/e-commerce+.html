@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopXHR - Negozio online</title>
+  <link rel="icon" href="data:,">
+  <style>
+:root {
+  --blu-scuro: #131921; --blu: #232f3e; --arancio: #ff9900; --arancio-scuro: #e47911;
+  --verde: #2e7d32; --sfondo: #eaeded; --carta: #ffffff; --testo: #0f1111;
+  --grigio: #565959; --bordo: #d5d9d9; --food: #e8f5e9; --nonfood: #e3f2fd;
+  --ombra: 0 2px 8px rgba(0, 0, 0, .12); --raggio: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sfondo: #0f1419; --carta: #1a2129; --testo: #e8eaed; --grigio: #a0a7ae;
+    --bordo: #2f3a45; --food: #1d3321; --nonfood: #172a3a; --ombra: 0 2px 8px rgba(0, 0, 0, .5);
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Segoe UI", Roboto, Arial, sans-serif; background: var(--sfondo); color: var(--testo); min-height: 100vh; display: flex; flex-direction: column; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+
+/* HEADER */
+.header { position: sticky; top: 0; z-index: 50; }
+.header-top { background: var(--blu-scuro); display: flex; align-items: center; gap: 16px; padding: 10px 20px; }
+.logo { color: #fff; font-size: 1.6rem; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.logo span { color: var(--arancio); }
+.cerca { flex: 1; display: flex; border-radius: 8px; overflow: hidden; background: #fff; }
+.cerca select { border: none; background: #e6e6e6; padding: 0 8px; color: #111; }
+.cerca input { flex: 1; border: none; padding: 10px 12px; min-width: 0; outline: none; color: #111; }
+.cerca button { border: none; background: var(--arancio); padding: 0 16px; font-size: 1.1rem; }
+.cerca button:hover { background: var(--arancio-scuro); }
+.btn-carrello { position: relative; background: none; border: 1px solid transparent; color: #fff; font-size: 1.3rem; padding: 6px 10px; border-radius: 6px; white-space: nowrap; }
+.btn-carrello:hover { border-color: #fff; }
+.testo-carrello { font-size: .95rem; font-weight: 600; }
+.badge { position: absolute; top: -4px; left: 22px; background: var(--arancio); color: var(--blu-scuro); font-size: .75rem; font-weight: 800; border-radius: 10px; padding: 1px 6px; }
+.badge.pop { animation: pop .35s; }
+@keyframes pop { 50% { transform: scale(1.5); } }
+.header-nav { background: var(--blu); display: flex; gap: 4px; padding: 4px 16px; overflow-x: auto; }
+.tab { background: none; border: 1px solid transparent; color: #fff; padding: 6px 12px; border-radius: 4px; white-space: nowrap; }
+.tab small { opacity: .6; }
+.tab:hover { border-color: #fff; }
+.tab.attivo { background: var(--arancio); color: var(--blu-scuro); font-weight: 700; }
+
+/* LAYOUT */
+.layout { flex: 1; display: grid; grid-template-columns: 230px 1fr; gap: 20px; padding: 20px; max-width: 1400px; width: 100%; margin: 0 auto; }
+.sidebar { background: var(--carta); border-radius: var(--raggio); padding: 16px; box-shadow: var(--ombra); align-self: start; position: sticky; top: 110px; }
+.sidebar h3 { font-size: .95rem; margin: 14px 0 8px; }
+.sidebar h3:first-child { margin-top: 0; }
+.sidebar ul { list-style: none; }
+.sidebar li button { background: none; border: none; color: var(--testo); padding: 4px 0; width: 100%; text-align: left; display: flex; justify-content: space-between; }
+.sidebar li button:hover { color: var(--arancio-scuro); }
+.sidebar li button.attivo { font-weight: 700; color: var(--arancio-scuro); }
+.sidebar li button span { color: var(--grigio); font-size: .85rem; }
+.sidebar input[type=range] { width: 100%; accent-color: var(--arancio); }
+.sidebar select { width: 100%; padding: 6px; border-radius: 6px; border: 1px solid var(--bordo); background: var(--carta); color: var(--testo); }
+.piccolo { font-size: .85rem; color: var(--grigio); }
+.barra-risultati { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.btn-filtri { display: none; }
+
+/* GRIGLIA PRODOTTI */
+.griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.card { background: var(--carta); border-radius: var(--raggio); box-shadow: var(--ombra); display: flex; flex-direction: column; overflow: hidden; transition: transform .15s, box-shadow .15s; }
+.card:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+.card-img { position: relative; height: 150px; display: grid; place-items: center; font-size: 4.5rem; cursor: pointer; }
+.card-img.food { background: var(--food); }
+.card-img.nonfood { background: var(--nonfood); }
+.etichetta { position: absolute; top: 8px; left: 8px; font-size: .68rem; font-weight: 800; letter-spacing: .5px; padding: 2px 8px; border-radius: 20px; color: #fff; }
+.etichetta.food { background: var(--verde); }
+.etichetta.nonfood { background: #1565c0; }
+.card-corpo { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.card-cat { font-size: .75rem; color: var(--grigio); text-transform: uppercase; letter-spacing: .5px; }
+.card-nome { font-size: 1rem; font-weight: 600; line-height: 1.25; cursor: pointer; }
+.card-nome:hover { color: var(--arancio-scuro); }
+.card-marca { font-size: .85rem; color: var(--grigio); }
+.prezzo { font-size: 1.35rem; font-weight: 700; margin-top: auto; padding-top: 6px; }
+.prezzo small { font-size: .8rem; font-weight: 400; color: var(--grigio); }
+.btn-primario { background: var(--arancio); border: none; border-radius: 20px; padding: 9px 14px; font-weight: 600; color: var(--blu-scuro); width: 100%; }
+.btn-primario:hover { background: var(--arancio-scuro); }
+.btn-primario:disabled { opacity: .5; cursor: not-allowed; }
+.btn-link { background: none; border: none; color: var(--grigio); text-decoration: underline; font-size: .85rem; margin-top: 8px; width: 100%; }
+.vuoto { grid-column: 1 / -1; text-align: center; padding: 50px; color: var(--grigio); }
+.avviso { background: #fff4e5; border-left: 4px solid var(--arancio); color: #663c00; padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: .9rem; }
+
+/* CARRELLO */
+.velo { position: fixed; inset: 0; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 90; }
+.velo.visibile { opacity: 1; pointer-events: auto; }
+.carrello { position: fixed; top: 0; right: 0; height: 100%; width: 400px; max-width: 100%; background: var(--carta); z-index: 100; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .3s; box-shadow: -4px 0 20px rgba(0,0,0,.3); }
+.carrello.aperto { transform: translateX(0); }
+.carrello-testa { display: flex; justify-content: space-between; align-items: center; padding: 16px; background: var(--blu); color: #fff; }
+.carrello-testa h2 { font-size: 1.15rem; }
+.chiudi { background: none; border: none; font-size: 1.3rem; color: inherit; }
+.carrello-righe { flex: 1; overflow-y: auto; padding: 8px 16px; }
+.riga-carrello { display: grid; grid-template-columns: 48px 1fr auto; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--bordo); align-items: center; }
+.riga-carrello .ico { font-size: 2rem; text-align: center; }
+.riga-carrello .nome { font-weight: 600; font-size: .92rem; }
+.riga-carrello .unit { font-size: .8rem; color: var(--grigio); }
+.riga-carrello .importo { font-weight: 700; text-align: right; }
+.qta { display: inline-flex; align-items: center; border: 1px solid var(--bordo); border-radius: 20px; overflow: hidden; margin-top: 6px; }
+.qta button { background: var(--sfondo); border: none; width: 28px; height: 28px; color: var(--testo); }
+.qta span { min-width: 44px; text-align: center; font-size: .9rem; }
+.rimuovi { background: none; border: none; color: #c62828; font-size: .8rem; margin-left: 8px; }
+.carrello-piede { padding: 16px; border-top: 1px solid var(--bordo); }
+.riga-tot { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: .92rem; }
+.riga-tot.grande { font-size: 1.25rem; font-weight: 800; margin: 8px 0 12px; }
+
+/* MODALI */
+.modale { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
+.modale.aperta { display: flex; }
+.modale-box { position: relative; background: var(--carta); border-radius: var(--raggio); padding: 24px; width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto; }
+.modale-box .chiudi { position: absolute; top: 10px; right: 14px; color: var(--testo); }
+.modale-box h2 { margin-bottom: 6px; }
+.dettaglio { display: grid; grid-template-columns: 200px 1fr; gap: 20px; }
+.dettaglio .card-img { height: 200px; border-radius: var(--raggio); font-size: 6rem; cursor: default; }
+.dettaglio table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: .9rem; }
+.dettaglio th, .dettaglio td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--bordo); }
+.dettaglio th { width: 40%; color: var(--grigio); font-weight: 600; }
+.dettaglio .azioni { display: flex; gap: 10px; align-items: center; }
+.dettaglio .azioni .qta { margin: 0; }
+.campi { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 16px 0 10px; }
+.campi label { display: flex; flex-direction: column; font-size: .85rem; font-weight: 600; gap: 4px; }
+.campi .largo { grid-column: 1 / -1; }
+.campi input, .campi select { padding: 8px 10px; border: 1px solid var(--bordo); border-radius: 6px; background: var(--carta); color: var(--testo); }
+.campi input.invalido { border-color: #c62828; background: #ffebee; color: #111; }
+.check { display: flex; gap: 8px; align-items: center; font-size: .85rem; margin-bottom: 8px; }
+.errore { color: #c62828; font-size: .85rem; min-height: 1.2em; margin-bottom: 8px; }
+.riepilogo { background: var(--sfondo); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: .88rem; }
+.riepilogo div { display: flex; justify-content: space-between; padding: 2px 0; }
+.riepilogo .tot { font-weight: 800; border-top: 1px dashed var(--grigio); margin-top: 6px; padding-top: 6px; }
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--blu-scuro); color: #fff; padding: 10px 18px; border-radius: 8px; transition: transform .3s; z-index: 300; font-size: .92rem; }
+.toast.visibile { transform: translateX(-50%) translateY(0); }
+.footer { text-align: center; padding: 18px; background: var(--blu); color: #ccc; font-size: .82rem; }
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; padding: 12px; }
+  .sidebar { display: none; position: static; }
+  .sidebar.aperta { display: block; }
+  .btn-filtri { display: inline-block; background: var(--carta); border: 1px solid var(--bordo); color: var(--testo); border-radius: 20px; padding: 6px 14px; }
+}
+@media (max-width: 640px) {
+  .header-top { flex-wrap: wrap; padding: 10px 12px; }
+  .cerca { order: 3; flex-basis: 100%; }
+  .cerca select { display: none; }
+  .logo { flex: 1; }
+  .testo-carrello { display: none; }
+  .griglia { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .card-img { height: 110px; font-size: 3.2rem; }
+  .card-corpo { padding: 10px; }
+  .card-nome { font-size: .9rem; }
+  .prezzo { font-size: 1.1rem; }
+  .card .btn-primario { font-size: .82rem; padding: 8px 6px; }
+  .dettaglio { grid-template-columns: 1fr; }
+  .campi { grid-template-columns: 1fr; }
+  .modale-box { padding: 18px; }
+}
+@media (max-width: 360px) { .griglia { grid-template-columns: 1fr; } }
+  </style>
+  <!-- Libreria jsPDF: serve SOLO a creare lo scontrino PDF, non legge dati -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="header">
+    <div class="header-top">
+      <a href="#" class="logo" id="logo">Shop<span>XHR</span></a>
+      <div class="cerca">
+        <select id="selTipo" aria-label="Reparto">
+          <option value="tutti">Tutti</option>
+          <option value="food">Food</option>
+          <option value="nonfood">Non food</option>
+        </select>
+        <input type="search" id="txtCerca" placeholder="Cerca prodotti, marche, categorie...">
+        <button id="btnCerca" aria-label="Cerca">🔍</button>
+      </div>
+      <button class="btn-carrello" id="btnApriCarrello" aria-label="Apri il carrello">
+        🛒 <span class="testo-carrello">Carrello</span>
+        <span class="badge" id="badgeCarrello">0</span>
+      </button>
+    </div>
+    <nav class="header-nav">
+      <button class="tab attivo" data-tipo="tutti">Tutti i reparti</button>
+      <button class="tab" data-tipo="food">🥕 Food <small>(JSON)</small></button>
+      <button class="tab" data-tipo="nonfood">📦 Non food <small>(XML)</small></button>
+    </nav>
+  </header>
+
+  <!-- ===================== CONTENUTO ===================== -->
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <h3>Categorie</h3>
+      <ul id="listaCategorie"></ul>
+      <h3>Prezzo massimo</h3>
+      <input type="range" id="rngPrezzo" min="0" max="100" value="100">
+      <p class="piccolo">fino a <strong id="lblPrezzo">-</strong></p>
+      <h3>Ordina per</h3>
+      <select id="selOrdina">
+        <option value="rilevanza">Rilevanza</option>
+        <option value="prezzo-asc">Prezzo crescente</option>
+        <option value="prezzo-desc">Prezzo decrescente</option>
+        <option value="nome">Nome A-Z</option>
+      </select>
+    </aside>
+    <main class="contenuto">
+      <div class="barra-risultati">
+        <button class="btn-filtri" id="btnFiltri">⚙️ Filtri</button>
+        <p id="infoRisultati">Caricamento catalogo...</p>
+      </div>
+      <div id="messaggi"></div>
+      <section class="griglia" id="griglia"></section>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <p>ShopXHR &mdash; esercitazione XMLHttpRequest: prodotti food in JSON, non food in XML</p>
+  </footer>
+
+  <!-- ===================== CARRELLO ===================== -->
+  <div class="velo" id="velo"></div>
+  <aside class="carrello" id="carrello" aria-label="Carrello">
+    <div class="carrello-testa">
+      <h2>🛒 Il tuo carrello</h2>
+      <button class="chiudi" id="btnChiudiCarrello" aria-label="Chiudi">✕</button>
+    </div>
+    <div class="carrello-righe" id="righeCarrello"></div>
+    <div class="carrello-piede">
+      <div class="riga-tot"><span>Imponibile</span><span id="totImponibile">€ 0,00</span></div>
+      <div class="riga-tot"><span>IVA</span><span id="totIva">€ 0,00</span></div>
+      <div class="riga-tot grande"><span>Totale</span><span id="totTotale">€ 0,00</span></div>
+      <button class="btn-primario" id="btnCassa" disabled>Procedi all'acquisto</button>
+      <button class="btn-link" id="btnSvuota">Svuota carrello</button>
+    </div>
+  </aside>
+
+  <!-- ===================== DETTAGLIO PRODOTTO ===================== -->
+  <div class="modale" id="modaleDettaglio">
+    <div class="modale-box">
+      <button class="chiudi" data-chiudi>✕</button>
+      <div id="contenutoDettaglio"></div>
+    </div>
+  </div>
+
+  <!-- ===================== CASSA (dati personali) ===================== -->
+  <div class="modale" id="modaleCassa">
+    <div class="modale-box">
+      <button class="chiudi" data-chiudi>✕</button>
+      <h2>Dati per lo scontrino</h2>
+      <p class="piccolo">Compila i tuoi dati: verrà generato lo scontrino in formato PDF.</p>
+      <form id="formCassa" novalidate>
+        <div class="campi">
+          <label>Nome *<input name="nome" required></label>
+          <label>Cognome *<input name="cognome" required></label>
+          <label>Email *<input name="email" type="email" required></label>
+          <label>Telefono<input name="telefono" type="tel"></label>
+          <label class="largo">Indirizzo *<input name="indirizzo" required></label>
+          <label>CAP *<input name="cap" required maxlength="5"></label>
+          <label>Città *<input name="citta" required></label>
+          <label>Codice fiscale<input name="cf" maxlength="16"></label>
+          <label>Pagamento
+            <select name="pagamento">
+              <option>Carta di credito</option>
+              <option>PayPal</option>
+              <option>Bonifico</option>
+              <option>Contanti alla consegna</option>
+            </select>
+          </label>
+        </div>
+        <label class="check"><input type="checkbox" name="privacy" required> Accetto il trattamento dei dati personali *</label>
+        <p class="errore" id="erroreForm"></p>
+        <div class="riepilogo" id="riepilogoCassa"></div>
+        <button type="submit" class="btn-primario">Conferma e scarica lo scontrino PDF</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- ===================== DATI FOOD (JSON) ===================== -->
+  <script type="application/json" id="dati-food">
+{
+  "negozio": "ShopXHR - Reparto Food",
+  "prodotti": [
+    { "id": "F001", "nome": "Pomodori San Marzano", "categoria": "Verdure", "marca": "Orto Campano", "prezzo": 3.20, "unita": "kg", "icona": "🍅",
+      "descrizione": "Pomodori allungati a polpa soda, ideali per sughi e conserve.",
+      "caratteristiche": { "Origine": "Campania", "Coltivazione": "Pieno campo", "Conservazione": "Luogo fresco e asciutto" } },
+    { "id": "F002", "nome": "Zucchine chiare", "categoria": "Verdure", "marca": "Terre del Po", "prezzo": 2.40, "unita": "kg", "icona": "🥒",
+      "descrizione": "Zucchine tenere e dolci, raccolte giornalmente.",
+      "caratteristiche": { "Origine": "Lombardia", "Calibro": "Medio", "Conservazione": "Frigorifero 0-4 °C" } },
+    { "id": "F003", "nome": "Insalata iceberg", "categoria": "Verdure", "marca": "Verde Fresco", "prezzo": 1.10, "unita": "pz", "icona": "🥬",
+      "descrizione": "Cespo croccante, perfetto per insalate e panini.",
+      "caratteristiche": { "Origine": "Veneto", "Peso medio": "450 g", "Conservazione": "Frigorifero" } },
+    { "id": "F004", "nome": "Mele Golden", "categoria": "Frutta", "marca": "Val di Non", "prezzo": 2.10, "unita": "kg", "icona": "🍏",
+      "descrizione": "Mele dolci e succose, polpa compatta.",
+      "caratteristiche": { "Origine": "Trentino", "Varietà": "Golden Delicious", "Categoria": "I" } },
+    { "id": "F005", "nome": "Quarto anteriore di manzo", "categoria": "Carne", "marca": "Macelleria Belleri", "prezzo": 9.80, "unita": "kg", "icona": "🥩",
+      "descrizione": "Quarto anteriore di bovino adulto, ideale per bolliti, spezzatini e ragù.",
+      "caratteristiche": { "Razza": "Piemontese", "Frollatura": "10 giorni", "Taglio": "Anteriore", "Conservazione": "0-4 °C" } },
+    { "id": "F006", "nome": "Quarto posteriore di vitello", "categoria": "Carne", "marca": "Macelleria Belleri", "prezzo": 16.50, "unita": "kg", "icona": "🍖",
+      "descrizione": "Quarto posteriore con i tagli più pregiati: filetto, controfiletto, fesa.",
+      "caratteristiche": { "Razza": "Frisona", "Frollatura": "7 giorni", "Taglio": "Posteriore", "Conservazione": "0-4 °C" } },
+    { "id": "F007", "nome": "Petto di pollo", "categoria": "Carne", "marca": "Aia Lombarda", "prezzo": 11.90, "unita": "kg", "icona": "🍗",
+      "descrizione": "Petto di pollo allevato a terra, senza antibiotici.",
+      "caratteristiche": { "Allevamento": "A terra", "Origine": "Italia", "Conservazione": "0-4 °C" } },
+    { "id": "F008", "nome": "Parmigiano Reggiano 24 mesi", "categoria": "Latticini", "marca": "Caseificio Emiliano", "prezzo": 6.90, "unita": "pz", "icona": "🧀",
+      "descrizione": "Trancio da 300 g, stagionatura 24 mesi.",
+      "caratteristiche": { "Peso": "300 g", "Stagionatura": "24 mesi", "DOP": "Sì" } },
+    { "id": "F009", "nome": "Latte intero fresco", "categoria": "Latticini", "marca": "Latteria Alpina", "prezzo": 1.65, "unita": "pz", "icona": "🥛",
+      "descrizione": "Latte fresco pastorizzato di alta qualità, bottiglia da 1 L.",
+      "caratteristiche": { "Formato": "1 L", "Grassi": "3,6 %", "Scadenza": "6 giorni" } },
+    { "id": "F010", "nome": "Pane casereccio", "categoria": "Panetteria", "marca": "Forno di Parabiago", "prezzo": 3.80, "unita": "kg", "icona": "🍞",
+      "descrizione": "Pane a lievitazione naturale cotto in forno a legna.",
+      "caratteristiche": { "Farina": "Tipo 1", "Lievito": "Madre", "Conservazione": "Sacchetto di carta" } }
+  ]
+}
+  </script>
+
+  <!-- ===================== DATI NON FOOD (XML) ===================== -->
+  <script type="text/xml" id="dati-nonfood">
+<?xml version="1.0" encoding="UTF-8"?>
+<catalogo negozio="ShopXHR - Reparto Non Food">
+  <prodotto id="N001">
+    <nome>Smartphone Nova X12</nome><categoria>Smartphone</categoria><marca>TechNova</marca>
+    <prezzo>649.00</prezzo><unita>pz</unita><icona>📱</icona>
+    <descrizione>Display OLED 6,4", tripla fotocamera e ricarica rapida 65 W.</descrizione>
+    <caratteristiche>
+      <voce nome="Display">6,4" OLED 120 Hz</voce><voce nome="Memoria">256 GB</voce>
+      <voce nome="RAM">8 GB</voce><voce nome="Batteria">5000 mAh</voce>
+    </caratteristiche>
+  </prodotto>
+  <prodotto id="N002">
+    <nome>Smartphone Lumo A5</nome><categoria>Smartphone</categoria><marca>Lumo</marca>
+    <prezzo>229.90</prezzo><unita>pz</unita><icona>📱</icona>
+    <descrizione>Smartphone entry level con ottima autonomia.</descrizione>
+    <caratteristiche>
+      <voce nome="Display">6,5" LCD</voce><voce nome="Memoria">128 GB</voce>
+      <voce nome="RAM">4 GB</voce><voce nome="Batteria">6000 mAh</voce>
+    </caratteristiche>
+  </prodotto>
+  <prodotto id="N003">
+    <nome>Laptop ProBook 15</nome><categoria>Laptop</categoria><marca>Orion</marca>
+    <prezzo>1149.00</prezzo><unita>pz</unita><icona>💻</icona>
+    <descrizione>Notebook da lavoro leggero con schermo 15,6" Full HD.</descrizione>
+    <caratteristiche>
+      <voce nome="CPU">8 core 4,5 GHz</voce><voce nome="RAM">16 GB</voce>
+      <voce nome="SSD">1 TB</voce><voce nome="Peso">1,6 kg</voce>
+    </caratteristiche>
+  </prodotto>
+  <prodotto id="N004">
+    <nome>Laptop Studio Air 13</nome><categoria>Laptop</categoria><marca>Orion</marca>
+    <prezzo>899.00</prezzo><unita>pz</unita><icona>💻</icona>
+    <descrizione>Ultrabook da 13" per studio e viaggio.</descrizione>
+    <caratteristiche>
+      <voce nome="CPU">6 core 4,0 GHz</voce><voce nome="RAM">8 GB</voce>
+      <voce nome="SSD">512 GB</voce><voce nome="Peso">1,1 kg</voce>
+    </caratteristiche>
+  </prodotto>
+  <prodotto id="N005">
+    <nome>Moto Strada 690</nome><categoria>Motocicli</categoria><marca>Motori Lariani</marca>
+    <prezzo>8990.00</prezzo><unita>pz</unita><icona>🏍️</icona>
+    <descrizione>Naked bicilindrica agile, ideale in città e fuori porta.</descrizione>
+    <caratteristiche>
+      <voce nome="Cilindrata">690 cc</voce><voce nome="Potenza">73 CV</voce>
+      <voce nome="Peso">189 kg</voce><voce nome="Patente">A2 (depotenziabile)</voce>
+    </caratteristiche>
+  </prodotto>
+  <prodotto id="N006">
+    <nome>Scooter Urbano 125</nome><categoria>Motocicli</categoria><marca>Motori Lariani</marca>
+    <prezzo>3290.00</prezzo><unita>pz</unita><icona>🛵</icona>
+    <descrizione>Scooter a ruote alte, consumi ridotti e ampio vano sottosella.</descrizione>
+    <caratteristiche>
+      <voce nome="Cilindrata">125 cc</voce><voce nome="Potenza">12 CV</voce>
+      <voce nome="Consumo">45 km/l</voce><voce nome="Patente">A1 / B</voce>
+    </caratteristiche>
+  </prodotto>
+  <prodotto id="N007">
+    <nome>Citycar Elettra</nome><categoria>Autoveicoli</categoria><marca>Auto Padane</marca>
+    <prezzo>23900.00</prezzo><unita>pz</unita><icona>🚗</icona>
+    <descrizione>Utilitaria 100% elettrica, 4 posti, autonomia 320 km.</descrizione>
+    <caratteristiche>
+      <voce nome="Alimentazione">Elettrica</voce><voce nome="Autonomia">320 km</voce>
+      <voce nome="Potenza">95 CV</voce><voce nome="Posti">4</voce>
+    </caratteristiche>
+  </prodotto>
+  <prodotto id="N008">
+    <nome>SUV Familiare Hybrid</nome><categoria>Autoveicoli</categoria><marca>Auto Padane</marca>
+    <prezzo>34500.00</prezzo><unita>pz</unita><icona>🚙</icona>
+    <descrizione>SUV ibrido 7 posti con cambio automatico.</descrizione>
+    <caratteristiche>
+      <voce nome="Alimentazione">Ibrida benzina</voce><voce nome="Consumo">5,2 l/100 km</voce>
+      <voce nome="Potenza">180 CV</voce><voce nome="Posti">7</voce>
+    </caratteristiche>
+  </prodotto>
+  <prodotto id="N009">
+    <nome>Smart TV 55" 4K</nome><categoria>TV e Audio</categoria><marca>Visio</marca>
+    <prezzo>499.00</prezzo><unita>pz</unita><icona>📺</icona>
+    <descrizione>TV LED 4K HDR con sistema smart integrato.</descrizione>
+    <caratteristiche>
+      <voce nome="Diagonale">55"</voce><voce nome="Risoluzione">3840 x 2160</voce>
+      <voce nome="HDR">HDR10 / HLG</voce>
+    </caratteristiche>
+  </prodotto>
+  <prodotto id="N010">
+    <nome>Cuffie Wireless ANC</nome><categoria>TV e Audio</categoria><marca>Visio</marca>
+    <prezzo>129.00</prezzo><unita>pz</unita><icona>🎧</icona>
+    <descrizione>Cuffie over-ear con cancellazione attiva del rumore.</descrizione>
+    <caratteristiche>
+      <voce nome="Autonomia">30 ore</voce><voce nome="Bluetooth">5.3</voce>
+      <voce nome="ANC">Sì</voce>
+    </caratteristiche>
+  </prodotto>
+</catalogo>
+  </script>
+
+  <!-- ===================== LOGICA ===================== -->
+  <script>
+/* =========================================================
+   ShopXHR - prodotti FOOD (JSON) e NON FOOD (XML)
+   letti SOLO con XMLHttpRequest - NESSUN uso di fetch
+   ========================================================= */
+'use strict';
+
+// I dati sono nei due blocchi qui sopra: diventano due "file" (Blob URL)
+// che vengono letti con XMLHttpRequest come se fossero file remoti
+function fileDaBlocco(id, tipoMime) {
+  const testo = document.getElementById(id).textContent.trim();
+  return URL.createObjectURL(new Blob([testo], { type: tipoMime }));
+}
+const URL_FOOD = fileDaBlocco('dati-food', 'application/json');
+const URL_NONFOOD = fileDaBlocco('dati-nonfood', 'text/xml');
+
+const ALIQUOTA_IVA = { food: 10, nonfood: 22 };   // prezzi IVA inclusa
+
+let catalogo = [];
+let carrello = [];   // { id, qta }
+
+const filtro = { tipo: 'tutti', categoria: 'tutte', testo: '', percPrezzo: 100, ordina: 'rilevanza' };
+
+const $ = id => document.getElementById(id);
+
+function numIT(n) {
+  const [intera, decimali] = n.toFixed(2).split('.');
+  return intera.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + decimali;
+}
+function euro(n) { return '€ ' + numIT(n); }
+function arrotonda(n) { return Math.round(n * 100) / 100; }
+function fmtQta(q) { return Number.isInteger(q) ? String(q) : q.toLocaleString('it-IT'); }
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function passo(p) { return p.unita === 'kg' ? 0.5 : 1; }
+function trova(id) { return catalogo.find(p => p.id === id); }
+
+
+/* ========== 1) LETTURA CON XMLHttpRequest ========== */
+
+function caricaJSON(url, quandoPronto, quandoErrore) {
+  const xhr = new XMLHttpRequest();
+  xhr.onload = function () {
+    if (xhr.status === 200 || xhr.status === 0) {
+      try {
+        quandoPronto(JSON.parse(xhr.responseText));
+      } catch (e) {
+        quandoErrore('JSON non valido (' + e.message + ')');
+      }
+    } else {
+      quandoErrore('Errore ' + xhr.status + ' nel caricamento di ' + url);
+    }
+  };
+  xhr.onerror = function () { quandoErrore('Impossibile leggere i dati food'); };
+  xhr.open('GET', url, true);
+  xhr.send();
+}
+
+function caricaXML(url, quandoPronto, quandoErrore) {
+  const xhr = new XMLHttpRequest();
+  xhr.onload = function () {
+    if (xhr.status === 200 || xhr.status === 0) {
+      const doc = xhr.responseXML;
+      if (!doc || doc.getElementsByTagName('parsererror').length > 0) {
+        quandoErrore('XML non valido');
+      } else {
+        quandoPronto(doc);
+      }
+    } else {
+      quandoErrore('Errore ' + xhr.status + ' nel caricamento di ' + url);
+    }
+  };
+  xhr.onerror = function () { quandoErrore('Impossibile leggere i dati non food'); };
+  xhr.open('GET', url, true);
+  xhr.overrideMimeType('text/xml');
+  xhr.send();
+}
+
+
+/* ========== 2) JSON e XML → stesso formato ========== */
+
+function prodottiDaJSON(dati) {
+  return dati.prodotti.map(p => ({
+    id: p.id, tipo: 'food', nome: p.nome,
+    categoria: p.categoria || 'Altro', marca: p.marca || '',
+    prezzo: Number(p.prezzo), unita: p.unita || 'pz', icona: p.icona || '🛍️',
+    descrizione: p.descrizione || '',
+    caratteristiche: Object.entries(p.caratteristiche || {})
+  }));
+}
+
+function testoTag(nodo, tag) {
+  const el = nodo.getElementsByTagName(tag)[0];
+  return el ? el.textContent.trim() : '';
+}
+
+function prodottiDaXML(doc) {
+  const nodi = doc.getElementsByTagName('prodotto');
+  const lista = [];
+  for (let i = 0; i < nodi.length; i++) {
+    const n = nodi[i];
+    const voci = n.getElementsByTagName('voce');
+    const caratteristiche = [];
+    for (let j = 0; j < voci.length; j++) {
+      caratteristiche.push([voci[j].getAttribute('nome'), voci[j].textContent.trim()]);
+    }
+    lista.push({
+      id: n.getAttribute('id'), tipo: 'nonfood', nome: testoTag(n, 'nome'),
+      categoria: testoTag(n, 'categoria') || 'Altro', marca: testoTag(n, 'marca'),
+      prezzo: parseFloat(testoTag(n, 'prezzo')), unita: testoTag(n, 'unita') || 'pz',
+      icona: testoTag(n, 'icona') || '📦', descrizione: testoTag(n, 'descrizione'),
+      caratteristiche: caratteristiche
+    });
+  }
+  return lista;
+}
+
+
+/* ========== 3) AVVIO ========== */
+
+let richiesteInCorso = 2;
+
+function richiestaTerminata() {
+  richiesteInCorso--;
+  if (richiesteInCorso === 0) {
+    catalogo.sort((a, b) => a.id.localeCompare(b.id));
+    caricaCarrelloSalvato();
+    disegnaTutto();
+    aggiornaCarrello();
+  }
+}
+
+function mostraErrore(msg) {
+  const div = document.createElement('div');
+  div.className = 'avviso';
+  div.textContent = '⚠️ ' + msg;
+  $('messaggi').appendChild(div);
+}
+
+caricaJSON(URL_FOOD,
+  function (dati) { catalogo = catalogo.concat(prodottiDaJSON(dati)); richiestaTerminata(); },
+  function (err) { mostraErrore(err); richiestaTerminata(); });
+
+caricaXML(URL_NONFOOD,
+  function (doc) { catalogo = catalogo.concat(prodottiDaXML(doc)); richiestaTerminata(); },
+  function (err) { mostraErrore(err); richiestaTerminata(); });
+
+
+/* ========== 4) FILTRI E CATALOGO ========== */
+
+function prodottiDelReparto() {
+  return filtro.tipo === 'tutti' ? catalogo : catalogo.filter(p => p.tipo === filtro.tipo);
+}
+function prezzoMassimoReparto() {
+  const lista = prodottiDelReparto();
+  return lista.length ? Math.max(...lista.map(p => p.prezzo)) : 0;
+}
+function sogliaPrezzo() {
+  return Math.ceil(prezzoMassimoReparto() * filtro.percPrezzo / 100);
+}
+
+function prodottiFiltrati() {
+  const testo = filtro.testo.toLowerCase();
+  const soglia = sogliaPrezzo();
+  let lista = prodottiDelReparto().filter(p => {
+    if (filtro.categoria !== 'tutte' && p.categoria !== filtro.categoria) return false;
+    if (p.prezzo > soglia) return false;
+    if (testo) {
+      const dove = [p.nome, p.marca, p.categoria, p.descrizione]
+        .concat(p.caratteristiche.map(c => c[1])).join(' ').toLowerCase();
+      if (!dove.includes(testo)) return false;
+    }
+    return true;
+  });
+  if (filtro.ordina === 'prezzo-asc') lista.sort((a, b) => a.prezzo - b.prezzo);
+  if (filtro.ordina === 'prezzo-desc') lista.sort((a, b) => b.prezzo - a.prezzo);
+  if (filtro.ordina === 'nome') lista.sort((a, b) => a.nome.localeCompare(b.nome));
+  return lista;
+}
+
+function disegnaTutto() { disegnaCategorie(); disegnaGriglia(); }
+
+function disegnaCategorie() {
+  const conteggio = {};
+  prodottiDelReparto().forEach(p => { conteggio[p.categoria] = (conteggio[p.categoria] || 0) + 1; });
+  const voci = [['tutte', 'Tutte le categorie', prodottiDelReparto().length]]
+    .concat(Object.keys(conteggio).sort().map(c => [c, c, conteggio[c]]));
+  $('listaCategorie').innerHTML = voci.map(v =>
+    '<li><button data-categoria="' + esc(v[0]) + '" class="' + (filtro.categoria === v[0] ? 'attivo' : '') + '">' +
+    esc(v[1]) + ' <span>' + v[2] + '</span></button></li>').join('');
+  $('lblPrezzo').textContent = euro(sogliaPrezzo());
+}
+
+function htmlCard(p) {
+  return '<article class="card">' +
+      '<div class="card-img ' + p.tipo + '" data-azione="dettaglio" data-id="' + esc(p.id) + '">' +
+        '<span class="etichetta ' + p.tipo + '">' + (p.tipo === 'food' ? 'FOOD' : 'NON FOOD') + '</span>' + esc(p.icona) +
+      '</div>' +
+      '<div class="card-corpo">' +
+        '<span class="card-cat">' + esc(p.categoria) + '</span>' +
+        '<span class="card-nome" data-azione="dettaglio" data-id="' + esc(p.id) + '">' + esc(p.nome) + '</span>' +
+        '<span class="card-marca">' + esc(p.marca) + '</span>' +
+        '<div class="prezzo">' + euro(p.prezzo) + ' <small>/ ' + esc(p.unita) + '</small></div>' +
+        '<button class="btn-primario" data-azione="aggiungi" data-id="' + esc(p.id) + '">Aggiungi al carrello</button>' +
+      '</div>' +
+    '</article>';
+}
+
+function disegnaGriglia() {
+  const lista = prodottiFiltrati();
+  $('infoRisultati').textContent = lista.length + ' risultati' +
+    (filtro.testo ? ' per "' + filtro.testo + '"' : '') +
+    (filtro.categoria !== 'tutte' ? ' in ' + filtro.categoria : '');
+  $('griglia').innerHTML = lista.length ? lista.map(htmlCard).join('')
+    : '<p class="vuoto">Nessun prodotto trovato 😕</p>';
+}
+
+function impostaTipo(tipo) {
+  filtro.tipo = tipo;
+  filtro.categoria = 'tutte';
+  filtro.percPrezzo = 100;
+  $('rngPrezzo').value = 100;
+  $('selTipo').value = tipo;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('attivo', t.dataset.tipo === tipo));
+  disegnaTutto();
+}
+
+
+/* ========== 5) CARRELLO ========== */
+
+function salvaCarrello() {
+  try { localStorage.setItem('shopxhr-carrello', JSON.stringify(carrello)); } catch (e) {}
+}
+function caricaCarrelloSalvato() {
+  try {
+    carrello = JSON.parse(localStorage.getItem('shopxhr-carrello') || '[]').filter(r => trova(r.id));
+  } catch (e) { carrello = []; }
+}
+
+function aggiungi(id, qta) {
+  const p = trova(id);
+  if (!p) return;
+  const q = qta || passo(p);
+  const riga = carrello.find(r => r.id === id);
+  if (riga) riga.qta = arrotonda(riga.qta + q);
+  else carrello.push({ id: id, qta: q });
+  aggiornaCarrello();
+  mostraToast('✔ ' + p.nome + ' aggiunto al carrello');
+  const badge = $('badgeCarrello');
+  badge.classList.remove('pop'); void badge.offsetWidth; badge.classList.add('pop');
+}
+
+function cambiaQta(id, verso) {
+  const riga = carrello.find(r => r.id === id);
+  if (!riga) return;
+  riga.qta = arrotonda(riga.qta + verso * passo(trova(id)));
+  if (riga.qta <= 0) rimuovi(id); else aggiornaCarrello();
+}
+function rimuovi(id) { carrello = carrello.filter(r => r.id !== id); aggiornaCarrello(); }
+function svuota() { carrello = []; aggiornaCarrello(); }
+
+function calcolaTotali() {
+  const righe = carrello.map(r => {
+    const p = trova(r.id);
+    return { prodotto: p, qta: r.qta, importo: arrotonda(p.prezzo * r.qta), aliquota: ALIQUOTA_IVA[p.tipo] };
+  });
+  const perAliquota = {};
+  righe.forEach(r => { perAliquota[r.aliquota] = (perAliquota[r.aliquota] || 0) + r.importo; });
+  let imponibile = 0, iva = 0;
+  const dettaglioIva = Object.keys(perAliquota).map(a => {
+    const lordo = arrotonda(perAliquota[a]);
+    const imp = arrotonda(lordo / (1 + a / 100));
+    const imposta = arrotonda(lordo - imp);
+    imponibile += imp; iva += imposta;
+    return { aliquota: Number(a), imponibile: imp, imposta: imposta };
+  });
+  return { righe, dettaglioIva, imponibile: arrotonda(imponibile), iva: arrotonda(iva),
+           totale: arrotonda(imponibile + iva), pezzi: righe.length };
+}
+
+function aggiornaCarrello() {
+  const t = calcolaTotali();
+  $('badgeCarrello').textContent = t.pezzi;
+  $('totImponibile').textContent = euro(t.imponibile);
+  $('totIva').textContent = euro(t.iva);
+  $('totTotale').textContent = euro(t.totale);
+  $('btnCassa').disabled = t.pezzi === 0;
+  $('righeCarrello').innerHTML = t.pezzi === 0
+    ? '<p class="vuoto">Il carrello è vuoto.<br>Aggiungi qualche prodotto!</p>'
+    : t.righe.map(r =>
+        '<div class="riga-carrello">' +
+          '<div class="ico">' + esc(r.prodotto.icona) + '</div>' +
+          '<div>' +
+            '<div class="nome">' + esc(r.prodotto.nome) + '</div>' +
+            '<div class="unit">' + euro(r.prodotto.prezzo) + ' / ' + esc(r.prodotto.unita) + ' · IVA ' + r.aliquota + '%</div>' +
+            '<div class="qta">' +
+              '<button data-azione="meno" data-id="' + esc(r.prodotto.id) + '">−</button>' +
+              '<span>' + fmtQta(r.qta) + ' ' + esc(r.prodotto.unita) + '</span>' +
+              '<button data-azione="piu" data-id="' + esc(r.prodotto.id) + '">+</button>' +
+            '</div>' +
+            '<button class="rimuovi" data-azione="rimuovi" data-id="' + esc(r.prodotto.id) + '">Rimuovi</button>' +
+          '</div>' +
+          '<div class="importo">' + euro(r.importo) + '</div>' +
+        '</div>').join('');
+  salvaCarrello();
+}
+
+function apriCarrello() { $('carrello').classList.add('aperto'); $('velo').classList.add('visibile'); }
+function chiudiCarrello() { $('carrello').classList.remove('aperto'); $('velo').classList.remove('visibile'); }
+
+
+/* ========== 6) DETTAGLIO PRODOTTO ========== */
+
+let qtaDettaglio = 1;
+
+function apriDettaglio(id) {
+  const p = trova(id);
+  if (!p) return;
+  qtaDettaglio = passo(p);
+  const righe = p.caratteristiche.map(c => '<tr><th>' + esc(c[0]) + '</th><td>' + esc(c[1]) + '</td></tr>').join('');
+  $('contenutoDettaglio').innerHTML =
+    '<div class="dettaglio">' +
+      '<div class="card-img ' + p.tipo + '"><span class="etichetta ' + p.tipo + '">' +
+        (p.tipo === 'food' ? 'FOOD · JSON' : 'NON FOOD · XML') + '</span>' + esc(p.icona) + '</div>' +
+      '<div>' +
+        '<span class="card-cat">' + esc(p.categoria) + ' · cod. ' + esc(p.id) + '</span>' +
+        '<h2>' + esc(p.nome) + '</h2>' +
+        '<p class="piccolo">' + esc(p.marca) + '</p>' +
+        '<p style="margin-top:8px">' + esc(p.descrizione) + '</p>' +
+        (righe ? '<table>' + righe + '</table>' : '') +
+        '<div class="prezzo">' + euro(p.prezzo) + ' <small>/ ' + esc(p.unita) + ' · IVA ' + ALIQUOTA_IVA[p.tipo] + '% inclusa</small></div>' +
+        '<div class="azioni" style="margin-top:12px">' +
+          '<div class="qta"><button id="detMeno">−</button><span id="detQta">' + fmtQta(qtaDettaglio) + ' ' + esc(p.unita) + '</span><button id="detPiu">+</button></div>' +
+          '<button class="btn-primario" id="detAggiungi">Aggiungi al carrello</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  const aggiornaQ = () => { $('detQta').textContent = fmtQta(qtaDettaglio) + ' ' + p.unita; };
+  $('detMeno').onclick = () => { qtaDettaglio = Math.max(passo(p), arrotonda(qtaDettaglio - passo(p))); aggiornaQ(); };
+  $('detPiu').onclick = () => { qtaDettaglio = arrotonda(qtaDettaglio + passo(p)); aggiornaQ(); };
+  $('detAggiungi').onclick = () => { aggiungi(p.id, qtaDettaglio); chiudiModale('modaleDettaglio'); };
+  $('modaleDettaglio').classList.add('aperta');
+}
+
+function chiudiModale(id) { $(id).classList.remove('aperta'); }
+
+
+/* ========== 7) CASSA E VALIDAZIONE ========== */
+
+function apriCassa() {
+  const t = calcolaTotali();
+  if (t.pezzi === 0) return;
+  $('riepilogoCassa').innerHTML =
+    t.righe.map(r => '<div><span>' + esc(r.prodotto.nome) + ' × ' + fmtQta(r.qta) + ' ' + esc(r.prodotto.unita) +
+      '</span><span>' + euro(r.importo) + '</span></div>').join('') +
+    '<div><span>di cui IVA</span><span>' + euro(t.iva) + '</span></div>' +
+    '<div class="tot"><span>TOTALE</span><span>' + euro(t.totale) + '</span></div>';
+  $('erroreForm').textContent = '';
+  chiudiCarrello();
+  $('modaleCassa').classList.add('aperta');
+}
+
+function validaForm(form) {
+  const errori = [];
+  const dati = {};
+  form.querySelectorAll('input, select').forEach(el => {
+    dati[el.name] = el.type === 'checkbox' ? el.checked : el.value.trim();
+    el.classList.remove('invalido');
+  });
+  const segna = (nome, msg) => { form.elements[nome].classList.add('invalido'); errori.push(msg); };
+  ['nome', 'cognome', 'email', 'indirizzo', 'cap', 'citta'].forEach(c => {
+    if (!dati[c]) segna(c, 'Compila tutti i campi obbligatori (*)');
+  });
+  if (dati.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dati.email)) segna('email', 'Email non valida');
+  if (dati.cap && !/^\d{5}$/.test(dati.cap)) segna('cap', 'Il CAP deve avere 5 cifre');
+  if (dati.cf && !/^[A-Za-z0-9]{16}$/.test(dati.cf)) segna('cf', 'Il codice fiscale deve avere 16 caratteri');
+  if (dati.telefono && !/^[+\d\s]{6,}$/.test(dati.telefono)) segna('telefono', 'Telefono non valido');
+  if (!dati.privacy) errori.push('Devi accettare il trattamento dei dati');
+  return { ok: errori.length === 0, errori: [...new Set(errori)], dati: dati };
+}
+
+
+/* ========== 8) SCONTRINO PDF (rotolo 80 mm) ========== */
+
+const COLONNE = 40;
+
+function pulisci(s) { return String(s).replace(/[\r\n\t]/g, ' ').replace(/[^\x20-\xFF]/g, ''); }
+function centra(s, larg = COLONNE) {
+  s = pulisci(s);
+  return ' '.repeat(Math.max(0, Math.floor((larg - s.length) / 2))) + s;
+}
+function sxdx(sx, dx, larg = COLONNE) {
+  sx = pulisci(sx); dx = pulisci(dx);
+  const spazio = larg - dx.length - 1;
+  if (sx.length > spazio) sx = sx.slice(0, spazio - 1) + '.';
+  return sx + ' '.repeat(larg - sx.length - dx.length) + dx;
+}
+function aCapo(s, larg = COLONNE) {
+  const parole = pulisci(s).trim().split(/ +/);
+  const righe = [];
+  let riga = '';
+  parole.forEach(p => {
+    if ((riga + ' ' + p).trim().length > larg) { righe.push(riga); riga = p; }
+    else riga = (riga + ' ' + p).trim();
+  });
+  if (riga) righe.push(riga);
+  return righe;
+}
+
+function costruisciRigheScontrino(cliente, t, numero, data) {
+  const R = [];
+  const add = (testo, b = false, big = false) => R.push({ t: testo, b: b, big: big });
+  const sep = (c = '-') => add(c.repeat(COLONNE));
+
+  add(centra('SHOPXHR S.R.L.'), true);
+  add(centra('Via dell\'Esercizio 1'));
+  add(centra('20015 Parabiago (MI)'));
+  add(centra('P.IVA 01234567890'));
+  add('');
+  add(centra('DOCUMENTO COMMERCIALE'), true);
+  add(centra('di vendita o prestazione'));
+  sep();
+  add(sxdx('DESCRIZIONE', 'IVA    PREZZO(EUR)'), true);
+  t.righe.forEach(r => {
+    const iva = (r.aliquota + '%').padStart(4);
+    const imp = numIT(r.importo).padStart(14);
+    aCapo(r.prodotto.nome).forEach(x => add(x));
+    add(sxdx('  ' + fmtQta(r.qta) + ' ' + r.prodotto.unita + ' x ' + numIT(r.prodotto.prezzo), iva + imp));
+  });
+  sep();
+  add(sxdx('TOTALE EUR', numIT(t.totale), 29), true, true);
+  add(sxdx('di cui IVA', numIT(t.iva)));
+  add(sxdx('Pagamento: ' + cliente.pagamento, numIT(t.totale)));
+  sep();
+  add(sxdx('ALIQUOTA   IMPONIBILE', 'IMPOSTA'), true);
+  t.dettaglioIva.forEach(d => {
+    add(sxdx(('  ' + d.aliquota + '%').padEnd(9) + numIT(d.imponibile).padStart(12), numIT(d.imposta)));
+  });
+  sep();
+  add('CLIENTE', true);
+  aCapo(cliente.nome + ' ' + cliente.cognome).forEach(x => add(x));
+  aCapo(cliente.indirizzo).forEach(x => add(x));
+  add(pulisci(cliente.cap + ' ' + cliente.citta));
+  aCapo('Email: ' + cliente.email).forEach(x => add(x));
+  if (cliente.telefono) add(pulisci('Tel: ' + cliente.telefono));
+  if (cliente.cf) add(pulisci('C.F.: ' + cliente.cf.toUpperCase()));
+  sep();
+  const dataTxt = data.toLocaleDateString('it-IT') + ' ' +
+    data.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  add(sxdx(dataTxt, 'DOC. N. ' + numero));
+  add('');
+  add(centra('Grazie e arrivederci!'), true);
+  return R;
+}
+
+function generaScontrino(cliente) {
+  const t = calcolaTotali();
+  const data = new Date();
+  const numero = String(data.getFullYear()).slice(2) + '-' + String(Date.now()).slice(-6);
+  const righe = costruisciRigheScontrino(cliente, t, numero, data);
+
+  if (!window.jspdf) { stampaScontrinoHTML(righe); return; }
+
+  const { jsPDF } = window.jspdf;
+  const LARGHEZZA = 80, MARGINE = 5, INTERLINEA = 4;
+  const altezza = MARGINE * 2 + 6 + righe.reduce((h, r) => h + (r.big ? 6 : INTERLINEA), 0);
+  const doc = new jsPDF({ unit: 'mm', format: [LARGHEZZA, altezza] });
+  doc.setProperties({ title: 'Scontrino ShopXHR ' + numero });
+  let y = MARGINE + 3;
+  righe.forEach(r => {
+    doc.setFont('courier', r.b ? 'bold' : 'normal');
+    doc.setFontSize(r.big ? 11 : 8);
+    doc.text(r.t, MARGINE, y);
+    y += r.big ? 6 : INTERLINEA;
+  });
+  doc.save('scontrino_' + numero + '.pdf');
+  dopoAcquisto(cliente);
+}
+
+function stampaScontrinoHTML(righe) {
+  const w = window.open('', '_blank');
+  if (!w) { alert('Consenti i popup per stampare lo scontrino'); return; }
+  const corpo = righe.map(r => r.b ? '<b>' + esc(r.t) + '</b>' : esc(r.t)).join('\n');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Scontrino</title>' +
+    '<style>body{font:12px monospace;width:80mm;margin:0 auto}pre{white-space:pre}</style></head>' +
+    '<body><pre>' + corpo + '</pre></body></html>');
+  w.document.close();
+  w.focus();
+  w.print();
+  dopoAcquisto();
+}
+
+function dopoAcquisto(cliente) {
+  chiudiModale('modaleCassa');
+  svuota();
+  $('formCassa').reset();
+  mostraToast('🧾 Grazie' + (cliente ? ' ' + cliente.nome : '') + '! Scontrino generato.');
+}
+
+
+/* ========== 9) EVENTI ========== */
+
+let timerToast;
+function mostraToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('visibile');
+  clearTimeout(timerToast);
+  timerToast = setTimeout(() => t.classList.remove('visibile'), 2200);
+}
+
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => impostaTipo(tab.dataset.tipo)));
+$('selTipo').addEventListener('change', e => impostaTipo(e.target.value));
+
+function cerca() { filtro.testo = $('txtCerca').value.trim(); disegnaGriglia(); }
+$('txtCerca').addEventListener('input', cerca);
+$('btnCerca').addEventListener('click', cerca);
+
+$('logo').addEventListener('click', e => {
+  e.preventDefault();
+  $('txtCerca').value = '';
+  filtro.testo = '';
+  filtro.ordina = 'rilevanza';
+  $('selOrdina').value = 'rilevanza';
+  impostaTipo('tutti');
+});
+
+$('listaCategorie').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  filtro.categoria = b.dataset.categoria;
+  disegnaTutto();
+});
+
+$('rngPrezzo').addEventListener('input', e => {
+  filtro.percPrezzo = Number(e.target.value);
+  $('lblPrezzo').textContent = euro(sogliaPrezzo());
+  disegnaGriglia();
+});
+$('selOrdina').addEventListener('change', e => { filtro.ordina = e.target.value; disegnaGriglia(); });
+
+$('btnFiltri').addEventListener('click', () => $('sidebar').classList.toggle('aperta'));
+
+$('griglia').addEventListener('click', e => {
+  const el = e.target.closest('[data-azione]');
+  if (!el) return;
+  if (el.dataset.azione === 'aggiungi') aggiungi(el.dataset.id);
+  if (el.dataset.azione === 'dettaglio') apriDettaglio(el.dataset.id);
+});
+
+$('btnApriCarrello').addEventListener('click', apriCarrello);
+$('btnChiudiCarrello').addEventListener('click', chiudiCarrello);
+$('velo').addEventListener('click', chiudiCarrello);
+$('btnSvuota').addEventListener('click', () => { if (carrello.length && confirm('Svuotare il carrello?')) svuota(); });
+$('btnCassa').addEventListener('click', apriCassa);
+$('righeCarrello').addEventListener('click', e => {
+  const el = e.target.closest('[data-azione]');
+  if (!el) return;
+  if (el.dataset.azione === 'piu') cambiaQta(el.dataset.id, +1);
+  if (el.dataset.azione === 'meno') cambiaQta(el.dataset.id, -1);
+  if (el.dataset.azione === 'rimuovi') rimuovi(el.dataset.id);
+});
+
+document.querySelectorAll('.modale').forEach(m => {
+  m.addEventListener('click', e => {
+    if (e.target === m || e.target.hasAttribute('data-chiudi')) m.classList.remove('aperta');
+  });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modale.aperta').forEach(m => m.classList.remove('aperta'));
+    chiudiCarrello();
+  }
+});
+
+$('formCassa').addEventListener('submit', e => {
+  e.preventDefault();
+  const esito = validaForm(e.target);
+  if (!esito.ok) { $('erroreForm').textContent = esito.errori.join(' · '); return; }
+  $('erroreForm').textContent = '';
+  generaScontrino(esito.dati);
+});
+  </script>
+</body>
+</html>
